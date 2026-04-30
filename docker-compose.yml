@@ -1,0 +1,194 @@
+# ===========================================
+# Stoicism Financial Multi-Agent Platform
+# Docker Compose - Development Environment
+# ===========================================
+
+version: '3.8'
+
+services:
+  # ===========================================
+  # PostgreSQL Database
+  # ===========================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: stoicism_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stoicism_db
+      POSTGRES_USER: stoicism
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stoicism_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stoicism -d stoicism_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================
+  # Redis (Caching & Task Queue)
+  # ===========================================
+  redis:
+    image: redis:7-alpine
+    container_name: stoicism_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================
+  # Backend API (FastAPI)
+  # ===========================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stoicism_backend
+    restart: unless-stopped
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - USE_SQLITE=false
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=stoicism
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-stoicism_dev_password}
+      - POSTGRES_DB=stoicism_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-your-jwt-secret-change-in-prod}
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-prod}
+    volumes:
+      - ./backend:/app
+      - backend_storage:/app/storage
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ===========================================
+  # Celery Worker (Background Tasks)
+  # ===========================================
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stoicism_celery_worker
+    restart: unless-stopped
+    command: celery -A app.worker worker -l info -Q default,agents,documents
+    environment:
+      - ENVIRONMENT=development
+      - USE_SQLITE=false
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=stoicism
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-stoicism_dev_password}
+      - POSTGRES_DB=stoicism_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - ./backend:/app
+      - backend_storage:/app/storage
+    depends_on:
+      - backend
+      - redis
+
+  # ===========================================
+  # Celery Beat (Scheduled Tasks)
+  # ===========================================
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stoicism_celery_beat
+    restart: unless-stopped
+    command: celery -A app.worker beat -l info
+    environment:
+      - ENVIRONMENT=development
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - celery_worker
+
+  # ===========================================
+  # Frontend (Next.js)
+  # ===========================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: stoicism_frontend
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+      - NODE_ENV=development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  # ===========================================
+  # Flower (Celery Monitoring) - Optional
+  # ===========================================
+  flower:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stoicism_flower
+    restart: unless-stopped
+    command: celery -A app.worker flower --port=5555
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    ports:
+      - "5555:5555"
+    depends_on:
+      - celery_worker
+    profiles:
+      - monitoring
+
+# ===========================================
+# Volumes
+# ===========================================
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  backend_storage:
+    driver: local
+
+# ===========================================
+# Networks
+# ===========================================
+networks:
+  default:
+    name: stoicism_network

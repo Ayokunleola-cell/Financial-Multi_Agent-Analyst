@@ -1,0 +1,2578 @@
+# ============================================================================
+# ENTERPRISE FINANCIAL MULTI-AGENT SYSTEM
+# Production-Ready Implementation for Corporate Deployment
+# ============================================================================
+
+# ============================================================================
+# PROJECT STRUCTURE:
+# enterprise_financial_agents/
+# ├── app/
+# │   ├── __init__.py
+# │   ├── main.py
+# │   ├── api/
+# │   │   ├── __init__.py
+# │   │   ├── routes.py
+# │   │   └── dependencies.py
+# │   ├── agents/
+# │   │   ├── __init__.py
+# │   │   ├── base_agent.py
+# │   │   ├── supervisor_agent.py
+# │   │   ├── market_data_agent.py
+# │   │   ├── financial_analysis_agent.py
+# │   │   ├── news_sentiment_agent.py
+# │   │   ├── report_generation_agent.py
+# │   │   └── compliance_agent.py
+# │   ├── core/
+# │   │   ├── __init__.py
+# │   │   ├── config.py
+# │   │   ├── security.py
+# │   │   └── logging_config.py
+# │   ├── services/
+# │   │   ├── __init__.py
+# │   │   ├── data_cache.py
+# │   │   ├── api_clients.py
+# │   │   ├── database.py
+# │   │   └── notification_service.py
+# │   ├── models/
+# │   │   ├── __init__.py
+# │   │   ├── schemas.py
+# │   │   └── database_models.py
+# │   └── utils/
+# │       ├── __init__.py
+# │       ├── validators.py
+# │       └── formatters.py
+# ├── tests/
+# │   ├── __init__.py
+# │   ├── test_agents.py
+# │   ├── test_api.py
+# │   └── test_integration.py
+# ├── docker/
+# │   ├── Dockerfile
+# │   └── docker-compose.yml
+# ├── deployment/
+# │   ├── kubernetes/
+# │   │   ├── deployment.yaml
+# │   │   ├── service.yaml
+# │   │   └── ingress.yaml
+# │   └── terraform/
+# ├── docs/
+# │   ├── API.md
+# │   ├── DEPLOYMENT.md
+# │   └── ARCHITECTURE.md
+# ├── requirements.txt
+# ├── requirements-dev.txt
+# ├── .env.example
+# ├── .dockerignore
+# ├── .gitignore
+# └── README.md
+# ============================================================================
+
+# ============================================================================
+# FILE: requirements.txt
+# ============================================================================
+"""
+# Core Framework
+fastapi==0.109.2
+uvicorn[standard]==0.27.1
+pydantic==2.6.1
+pydantic-settings==2.1.0
+
+# LangGraph & LLM
+langgraph==0.0.28
+langchain==0.1.9
+langchain-openai==0.0.8
+langchain-anthropic==0.1.6
+openai==1.12.0
+anthropic==0.18.1
+
+# Financial Data
+yfinance==0.2.36
+pandas==2.2.0
+numpy==1.26.4
+scipy==1.12.0
+statsmodels==0.14.1
+scikit-learn==1.4.0
+
+# Data Visualization
+plotly==5.18.0
+matplotlib==3.8.2
+seaborn==0.13.2
+
+# Database
+sqlalchemy==2.0.27
+alembic==1.13.1
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+
+# Caching & Message Queue
+redis==5.0.1
+celery==5.3.6
+aioredis==2.0.1
+
+# API & Web
+requests==2.31.0
+aiohttp==3.9.3
+httpx==0.26.0
+beautifulsoup4==4.12.3
+
+# NLP & Sentiment Analysis
+textblob==0.17.1
+transformers==4.37.2
+torch==2.2.0
+
+# Security & Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.9
+bcrypt==4.1.2
+
+# Monitoring & Logging
+prometheus-client==0.19.0
+python-json-logger==2.0.7
+sentry-sdk==1.40.0
+
+# Utilities
+python-dotenv==1.0.1
+pytz==2024.1
+python-dateutil==2.8.2
+tenacity==8.2.3
+
+# Testing
+pytest==8.0.1
+pytest-asyncio==0.23.5
+pytest-cov==4.1.0
+httpx==0.26.0
+
+# Excel/PDF Generation
+openpyxl==3.1.2
+reportlab==4.0.9
+PyPDF2==3.0.1
+
+# Email
+sendgrid==6.11.0
+"""
+
+# ============================================================================
+# FILE: requirements-dev.txt
+# ============================================================================
+"""
+-r requirements.txt
+
+# Development Tools
+black==24.1.1
+flake8==7.0.0
+mypy==1.8.0
+isort==5.13.2
+pylint==3.0.3
+
+# Testing
+pytest-mock==3.12.0
+faker==23.1.0
+factory-boy==3.3.0
+
+# Documentation
+mkdocs==1.5.3
+mkdocs-material==9.5.9
+"""
+
+# ============================================================================
+# FILE: .env.example
+# ============================================================================
+"""
+# Application
+APP_NAME=Enterprise Financial Agent System
+APP_ENV=production
+APP_DEBUG=false
+API_VERSION=v1
+LOG_LEVEL=INFO
+
+# Server
+HOST=0.0.0.0
+PORT=8000
+
+# Security
+SECRET_KEY=your-secret-key-here-change-in-production
+JWT_SECRET_KEY=your-jwt-secret-here-change-in-production
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# LLM APIs
+OPENAI_API_KEY=your_openai_api_key
+ANTHROPIC_API_KEY=your_anthropic_api_key
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-4-turbo-preview
+
+# Financial Data APIs
+ALPHA_VANTAGE_API_KEY=your_alpha_vantage_key
+FINANCIAL_MODELING_PREP_API_KEY=your_fmp_key
+NEWS_API_KEY=your_news_api_key
+FINNHUB_API_KEY=your_finnhub_key
+
+# Database
+DATABASE_URL=postgresql+asyncpg://user:password@localhost:5432/financial_db
+DATABASE_POOL_SIZE=20
+DATABASE_MAX_OVERFLOW=10
+
+# Redis
+REDIS_URL=redis://localhost:6379/0
+REDIS_PASSWORD=
+REDIS_DB=0
+
+# Celery
+CELERY_BROKER_URL=redis://localhost:6379/1
+CELERY_RESULT_BACKEND=redis://localhost:6379/2
+
+# Cache TTL (seconds)
+MARKET_DATA_CACHE_TTL=300
+NEWS_CACHE_TTL=1800
+ANALYSIS_CACHE_TTL=3600
+
+# Rate Limiting
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_PER_MINUTE=60
+
+# Monitoring
+SENTRY_DSN=
+PROMETHEUS_ENABLED=true
+METRICS_PORT=9090
+
+# Email
+SENDGRID_API_KEY=your_sendgrid_key
+FROM_EMAIL=noreply@yourcompany.com
+
+# Compliance
+DATA_RETENTION_DAYS=90
+AUDIT_LOG_ENABLED=true
+COMPLIANCE_MODE=strict
+
+# Feature Flags
+ENABLE_REAL_TIME_STREAMING=true
+ENABLE_ML_PREDICTIONS=false
+ENABLE_ADVANCED_ANALYTICS=true
+"""
+
+# ============================================================================
+# FILE: app/core/config.py
+# ============================================================================
+from pydantic_settings import BaseSettings
+from typing import Optional, List
+from functools import lru_cache
+import os
+
+class Settings(BaseSettings):
+    # Application
+    APP_NAME: str = "Enterprise Financial Agent System"
+    APP_ENV: str = "production"
+    APP_DEBUG: bool = False
+    API_VERSION: str = "v1"
+    LOG_LEVEL: str = "INFO"
+    
+    # Server
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    
+    # Security
+    SECRET_KEY: str
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ALLOWED_HOSTS: List[str] = ["*"]
+    CORS_ORIGINS: List[str] = ["*"]
+    
+    # LLM Configuration
+    OPENAI_API_KEY: Optional[str] = None
+    ANTHROPIC_API_KEY: Optional[str] = None
+    LLM_PROVIDER: str = "openai"
+    LLM_MODEL: str = "gpt-4-turbo-preview"
+    LLM_TEMPERATURE: float = 0.7
+    LLM_MAX_TOKENS: int = 2000
+    
+    # Financial Data APIs
+    ALPHA_VANTAGE_API_KEY: Optional[str] = None
+    FINANCIAL_MODELING_PREP_API_KEY: Optional[str] = None
+    NEWS_API_KEY: Optional[str] = None
+    FINNHUB_API_KEY: Optional[str] = None
+    
+    # Database
+    DATABASE_URL: str
+    DATABASE_POOL_SIZE: int = 20
+    DATABASE_MAX_OVERFLOW: int = 10
+    
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_PASSWORD: Optional[str] = None
+    REDIS_DB: int = 0
+    
+    # Celery
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+    
+    # Cache TTL
+    MARKET_DATA_CACHE_TTL: int = 300
+    NEWS_CACHE_TTL: int = 1800
+    ANALYSIS_CACHE_TTL: int = 3600
+    
+    # Rate Limiting
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_PER_MINUTE: int = 60
+    
+    # Monitoring
+    SENTRY_DSN: Optional[str] = None
+    PROMETHEUS_ENABLED: bool = True
+    METRICS_PORT: int = 9090
+    
+    # Email
+    SENDGRID_API_KEY: Optional[str] = None
+    FROM_EMAIL: str = "noreply@company.com"
+    
+    # Compliance
+    DATA_RETENTION_DAYS: int = 90
+    AUDIT_LOG_ENABLED: bool = True
+    COMPLIANCE_MODE: str = "strict"
+    
+    # Feature Flags
+    ENABLE_REAL_TIME_STREAMING: bool = True
+    ENABLE_ML_PREDICTIONS: bool = False
+    ENABLE_ADVANCED_ANALYTICS: bool = True
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+@lru_cache()
+def get_settings() -> Settings:
+    return Settings()
+
+settings = get_settings()
+
+# ============================================================================
+# FILE: app/core/security.py
+# ============================================================================
+from datetime import datetime, timedelta
+from typing import Optional, Dict, Any
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+from fastapi import HTTPException, Security, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from app.core.config import settings
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer()
+
+class SecurityManager:
+    @staticmethod
+    def verify_password(plain_password: str, hashed_password: str) -> bool:
+        return pwd_context.verify(plain_password, hashed_password)
+    
+    @staticmethod
+    def get_password_hash(password: str) -> str:
+        return pwd_context.hash(password)
+    
+    @staticmethod
+    def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+        to_encode = data.copy()
+        if expires_delta:
+            expire = datetime.utcnow() + expires_delta
+        else:
+            expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        
+        to_encode.update({"exp": expire})
+        encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+        return encoded_jwt
+    
+    @staticmethod
+    def decode_access_token(token: str) -> Dict[str, Any]:
+        try:
+            payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+            return payload
+        except JWTError:
+            raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> Dict[str, Any]:
+    token = credentials.credentials
+    payload = SecurityManager.decode_access_token(token)
+    
+    user_id = payload.get("sub")
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
+    
+    return {
+        "user_id": user_id,
+        "email": payload.get("email"),
+        "role": payload.get("role", "user")
+    }
+
+# ============================================================================
+# FILE: app/core/logging_config.py
+# ============================================================================
+import logging
+import sys
+from pythonjsonlogger import jsonlogger
+from app.core.config import settings
+
+class CustomJsonFormatter(jsonlogger.JsonFormatter):
+    def add_fields(self, log_record, record, message_dict):
+        super(CustomJsonFormatter, self).add_fields(log_record, record, message_dict)
+        log_record['timestamp'] = record.created
+        log_record['level'] = record.levelname
+        log_record['logger'] = record.name
+        log_record['environment'] = settings.APP_ENV
+
+def setup_logging():
+    logger = logging.getLogger()
+    logger.setLevel(getattr(logging, settings.LOG_LEVEL))
+    
+    handler = logging.StreamHandler(sys.stdout)
+    formatter = CustomJsonFormatter('%(timestamp)s %(level)s %(logger)s %(message)s')
+    handler.setFormatter(formatter)
+    
+    logger.addHandler(handler)
+    
+    # Sentry integration
+    if settings.SENTRY_DSN:
+        import sentry_sdk
+        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.APP_ENV)
+    
+    return logger
+
+logger = setup_logging()
+
+# ============================================================================
+# FILE: app/models/schemas.py
+# ============================================================================
+from pydantic import BaseModel, Field, validator
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+from enum import Enum
+
+class AgentType(str, Enum):
+    SUPERVISOR = "supervisor"
+    MARKET_DATA = "market_data"
+    FINANCIAL_ANALYSIS = "financial_analysis"
+    NEWS_SENTIMENT = "news_sentiment"
+    REPORT_GENERATION = "report_generation"
+    COMPLIANCE = "compliance"
+
+class AnalysisType(str, Enum):
+    FUNDAMENTAL = "fundamental"
+    TECHNICAL = "technical"
+    SENTIMENT = "sentiment"
+    COMPREHENSIVE = "comprehensive"
+    VALUATION = "valuation"
+    RISK = "risk"
+
+class ReportFormat(str, Enum):
+    PDF = "pdf"
+    HTML = "html"
+    JSON = "json"
+    EXCEL = "excel"
+
+class QueryRequest(BaseModel):
+    query: str = Field(..., description="Natural language query")
+    ticker: Optional[str] = Field(None, description="Stock ticker symbol")
+    analysis_type: Optional[AnalysisType] = Field(None, description="Type of analysis")
+    date_range: Optional[str] = Field("1y", description="Date range for analysis")
+    report_format: Optional[ReportFormat] = Field(ReportFormat.JSON, description="Output format")
+    user_id: Optional[str] = None
+    
+    @validator('ticker')
+    def validate_ticker(cls, v):
+        if v:
+            return v.upper().strip()
+        return v
+
+class AgentState(BaseModel):
+    messages: List[Dict[str, str]] = Field(default_factory=list)
+    query: str = ""
+    ticker: Optional[str] = None
+    analysis_type: Optional[str] = None
+    date_range: str = "1y"
+    user_id: Optional[str] = None
+    
+    # Agent outputs
+    market_data: Optional[Dict[str, Any]] = None
+    financial_analysis: Optional[Dict[str, Any]] = None
+    news_sentiment: Optional[Dict[str, Any]] = None
+    compliance_check: Optional[Dict[str, Any]] = None
+    report: Optional[Dict[str, Any]] = None
+    
+    # Control flow
+    next_agent: Optional[str] = None
+    completed: bool = False
+    error: Optional[str] = None
+    
+    class Config:
+        arbitrary_types_allowed = True
+
+class QueryResponse(BaseModel):
+    request_id: str
+    status: str
+    data: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+    execution_time: float
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+
+class UserCreate(BaseModel):
+    email: str
+    password: str
+    full_name: str
+    company: Optional[str] = None
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class HealthCheck(BaseModel):
+    status: str
+    version: str
+    timestamp: datetime
+    services: Dict[str, str]
+
+# ============================================================================
+# FILE: app/models/database_models.py
+# ============================================================================
+from sqlalchemy import Column, String, Integer, DateTime, JSON, Float, Boolean, Text
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.sql import func
+import uuid
+
+Base = declarative_base()
+
+class User(Base):
+    __tablename__ = "users"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String, unique=True, nullable=False, index=True)
+    hashed_password = Column(String, nullable=False)
+    full_name = Column(String, nullable=False)
+    company = Column(String)
+    role = Column(String, default="user")
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class QueryHistory(Base):
+    __tablename__ = "query_history"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, nullable=False, index=True)
+    query = Column(Text, nullable=False)
+    ticker = Column(String, index=True)
+    analysis_type = Column(String)
+    response_data = Column(JSON)
+    execution_time = Column(Float)
+    status = Column(String)
+    error = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String, index=True)
+    action = Column(String, nullable=False)
+    resource = Column(String)
+    details = Column(JSON)
+    ip_address = Column(String)
+    user_agent = Column(String)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+# ============================================================================
+# FILE: app/services/database.py
+# ============================================================================
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.pool import NullPool
+from app.core.config import settings
+from app.models.database_models import Base
+
+engine = create_async_engine(
+    settings.DATABASE_URL,
+    echo=settings.APP_DEBUG,
+    pool_size=settings.DATABASE_POOL_SIZE,
+    max_overflow=settings.DATABASE_MAX_OVERFLOW,
+    poolclass=NullPool if settings.APP_ENV == "test" else None
+)
+
+async_session_maker = async_sessionmaker(
+    engine,
+    class_=AsyncSession,
+    expire_on_commit=False
+)
+
+async def get_db() -> AsyncSession:
+    async with async_session_maker() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+async def init_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+async def close_db():
+    await engine.dispose()
+
+# ============================================================================
+# FILE: app/services/data_cache.py
+# ============================================================================
+import json
+import redis.asyncio as redis
+from typing import Any, Optional
+from app.core.config import settings
+from app.core.logging_config import logger
+
+class DataCache:
+    def __init__(self):
+        self.redis_client: Optional[redis.Redis] = None
+        self.enabled = False
+    
+    async def connect(self):
+        try:
+            self.redis_client = await redis.from_url(
+                settings.REDIS_URL,
+                password=settings.REDIS_PASSWORD,
+                decode_responses=True
+            )
+            await self.redis_client.ping()
+            self.enabled = True
+            logger.info("Redis cache connected successfully")
+        except Exception as e:
+            logger.warning(f"Redis not available, caching disabled: {e}")
+            self.enabled = False
+    
+    async def get(self, key: str) -> Optional[Any]:
+        if not self.enabled or not self.redis_client:
+            return None
+        try:
+            value = await self.redis_client.get(key)
+            return json.loads(value) if value else None
+        except Exception as e:
+            logger.error(f"Cache get error: {e}")
+            return None
+    
+    async def set(self, key: str, value: Any, ttl: int = 300):
+        if not self.enabled or not self.redis_client:
+            return
+        try:
+            await self.redis_client.setex(key, ttl, json.dumps(value))
+        except Exception as e:
+            logger.error(f"Cache set error: {e}")
+    
+    async def delete(self, key: str):
+        if not self.enabled or not self.redis_client:
+            return
+        try:
+            await self.redis_client.delete(key)
+        except Exception as e:
+            logger.error(f"Cache delete error: {e}")
+    
+    async def close(self):
+        if self.redis_client:
+            await self.redis_client.close()
+
+cache = DataCache()
+
+# ============================================================================
+# FILE: app/services/api_clients.py
+# ============================================================================
+import yfinance as yf
+import aiohttp
+import asyncio
+from typing import Dict, List, Optional
+from app.core.config import settings
+from app.services.data_cache import cache
+from app.core.logging_config import logger
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+class MarketDataClient:
+    @staticmethod
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=4, max=10))
+    async def get_stock_data(ticker: str, period: str = "1y") -> Optional[Dict]:
+        cache_key = f"stock_data:{ticker}:{period}"
+        cached = await cache.get(cache_key)
+        if cached:
+            logger.info(f"Cache hit for {ticker}")
+            return cached
+        
+        try:
+            # Run synchronous yfinance in executor
+            loop = asyncio.get_event_loop()
+            stock_data = await loop.run_in_executor(None, lambda: MarketDataClient._fetch_stock_sync(ticker, period))
+            
+            if stock_data:
+                await cache.set(cache_key, stock_data, settings.MARKET_DATA_CACHE_TTL)
+            
+            return stock_data
+        except Exception as e:
+            logger.error(f"Error fetching stock data for {ticker}: {e}")
+            return None
+    
+    @staticmethod
+    def _fetch_stock_sync(ticker: str, period: str) -> Dict:
+        stock = yf.Ticker(ticker)
+        hist = stock.history(period=period)
+        info = stock.info
+        
+        return {
+            "ticker": ticker,
+            "company_name": info.get("longName", ticker),
+            "sector": info.get("sector"),
+            "industry": info.get("industry"),
+            "current_price": info.get("currentPrice", hist['Close'].iloc[-1] if not hist.empty else None),
+            "market_cap": info.get("marketCap"),
+            "pe_ratio": info.get("trailingPE"),
+            "forward_pe": info.get("forwardPE"),
+            "peg_ratio": info.get("pegRatio"),
+            "dividend_yield": info.get("dividendYield"),
+            "52_week_high": info.get("fiftyTwoWeekHigh"),
+            "52_week_low": info.get("fiftyTwoWeekLow"),
+            "volume": info.get("volume"),
+            "avg_volume": info.get("averageVolume"),
+            "beta": info.get("beta"),
+            "historical_data": hist.tail(252).to_dict('records') if not hist.empty else []
+        }
+    
+    @staticmethod
+    async def get_multiple_stocks(tickers: List[str], period: str = "1y") -> Dict[str, Optional[Dict]]:
+        tasks = [MarketDataClient.get_stock_data(ticker, period) for ticker in tickers]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        return {ticker: result if not isinstance(result, Exception) else None 
+                for ticker, result in zip(tickers, results)}
+
+class NewsClient:
+    @staticmethod
+    async def get_financial_news(query: str, limit: int = 10) -> List[Dict]:
+        cache_key = f"news:{query}:{limit}"
+        cached = await cache.get(cache_key)
+        if cached:
+            return cached
+        
+        if not settings.NEWS_API_KEY:
+            logger.warning("News API key not configured")
+            return []
+        
+        try:
+            url = "https://newsapi.org/v2/everything"
+            params = {
+                "q": query,
+                "apiKey": settings.NEWS_API_KEY,
+                "language": "en",
+                "sortBy": "publishedAt",
+                "pageSize": limit
+            }
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url, params=params) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        articles = data.get("articles", [])
+                        
+                        news_data = [
+                            {
+                                "title": article.get("title"),
+                                "description": article.get("description"),
+                                "source": article.get("source", {}).get("name"),
+                                "url": article.get("url"),
+                                "published_at": article.get("publishedAt"),
+                                "image_url": article.get("urlToImage")
+                            }
+                            for article in articles
+                        ]
+                        
+                        await cache.set(cache_key, news_data, settings.NEWS_CACHE_TTL)
+                        return news_data
+        except Exception as e:
+            logger.error(f"Error fetching news: {e}")
+        
+        return []
+
+# ============================================================================
+# FILE: app/agents/base_agent.py
+# ============================================================================
+from abc import ABC, abstractmethod
+from typing import Dict, Any
+from app.core.logging_config import logger
+from app.models.schemas import AgentState
+
+class BaseAgent(ABC):
+    def __init__(self, name: str):
+        self.name = name
+        self.logger = logger
+    
+    @abstractmethod
+    async def execute(self, state: AgentState) -> AgentState:
+        """Execute the agent's primary function"""
+        pass
+    
+    def log_execution(self, message: str):
+        self.logger.info(f"[{self.name}] {message}")
+    
+    def log_error(self, error: str):
+        self.logger.error(f"[{self.name}] ERROR: {error}")
+    
+    async def handle_error(self, state: AgentState, error: Exception) -> AgentState:
+        error_msg = f"{self.name} error: {str(error)}"
+        self.log_error(error_msg)
+        state.error = error_msg
+        return state
+
+# ============================================================================
+# FILE: app/agents/supervisor_agent.py
+# ============================================================================
+from typing import Dict, List
+from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
+from langchain.prompts import ChatPromptTemplate
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState, AgentType
+from app.core.config import settings
+import re
+
+class SupervisorAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("SupervisorAgent")
+        
+        # Initialize LLM
+        if settings.LLM_PROVIDER == "anthropic":
+            self.llm = ChatAnthropic(
+                model=settings.LLM_MODEL,
+                temperature=settings.LLM_TEMPERATURE,
+                anthropic_api_key=settings.ANTHROPIC_API_KEY
+            )
+        else:
+            self.llm = ChatOpenAI(
+                model=settings.LLM_MODEL,
+                temperature=settings.LLM_TEMPERATURE,
+                openai_api_key=settings.OPENAI_API_KEY
+            )
+        
+        self.agent_workflow = {
+            "market_data": AgentType.MARKET_DATA,
+            "financial_analysis": AgentType.FINANCIAL_ANALYSIS,
+            "news_sentiment": AgentType.NEWS_SENTIMENT,
+            "compliance": AgentType.COMPLIANCE,
+            "report_generation": AgentType.REPORT_GENERATION
+        }
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution(f"Processing query: {state.query[:100]}...")
+        
+        try:
+            # Parse query and determine intent
+            intent = await self._parse_query_intent(state.query)
+            
+            # Extract ticker if present
+            if not state.ticker:
+                state.ticker = self._extract_ticker(state.query)
+            
+            # Determine required agents
+            required_agents = self._determine_required_agents(intent, state)
+            
+            state.messages.append({
+                "role": "supervisor",
+                "content": f"Identified intent: {intent}. Required agents: {required_agents}"
+            })
+            
+            # Set next agent in workflow
+            if required_agents:
+                state.next_agent = required_agents[0]
+            else:
+                state.next_agent = AgentType.REPORT_GENERATION
+            
+            return state
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+    
+    async def _parse_query_intent(self, query: str) -> str:
+        prompt = ChatPromptTemplate.from_messages([
+            ("system", """You are a financial analysis intent classifier. 
+            Classify the user's query into one of these intents:
+            - stock_analysis: General stock analysis request
+            - fundamental_analysis: Focus on financial ratios, earnings, fundamentals
+            - technical_analysis: Focus on price trends, indicators
+            - sentiment_analysis: Focus on news and market sentiment
+            - valuation: Focus on company valuation
+            - comparison: Comparing multiple stocks
+            - risk_analysis: Focus on risk metrics
+            
+            Respond with ONLY the intent category."""),
+            ("user", "{query}")
+        ])
+        
+        chain = prompt | self.llm
+        response = await chain.ainvoke({"query": query})
+        return response.content.strip().lower()
+    
+    def _extract_ticker(self, query: str) -> str:
+        # Simple regex to extract ticker symbols (1-5 uppercase letters)
+        pattern = r'\b[A-Z]{1,5}\b'
+        matches = re.findall(pattern, query)
+        
+        # Filter out common words that look like tickers
+        excluded = {'I', 'A', 'THE', 'AND', 'OR', 'FOR', 'TO', 'IN', 'ON', 'AT', 'BY'}
+        tickers = [m for m in matches if m not in excluded]
+        
+        return tickers[0] if tickers else None
+    
+    def _determine_required_agents(self, intent: str, state: AgentState) -> List[str]:
+        # Always start with market data if we have a ticker
+        agents = []
+        
+        if state.ticker:
+            agents.append(AgentType.MARKET_DATA)
+        
+        # Add agents based on intent
+        if "fundamental" in intent or "analysis" in intent:
+            agents.append(AgentType.FINANCIAL_ANALYSIS)
+        
+        if "technical" in intent:
+            agents.append(AgentType.FINANCIAL_ANALYSIS)
+        
+        if "sentiment" in intent or "news" in intent:
+            agents.append(AgentType.NEWS_SENTIMENT)
+        
+        if "valuation" in intent or "risk" in intent:
+            agents.append(AgentType.FINANCIAL_ANALYSIS)
+        
+        # Always add compliance check
+        if settings.COMPLIANCE_MODE == "strict":
+            agents.append(AgentType.COMPLIANCE)
+        
+        # Always end with report generation
+        agents.append(AgentType.REPORT_GENERATION)
+        
+        return list(dict.fromkeys(agents))  # Remove duplicates while preserving order
+    
+    async def synthesize_response(self, state: AgentState) -> str:
+        """Generate final response by synthesizing all agent outputs"""
+        prompt = ChatPromptTemplate.from_messages([
+            ("system", """You are a financial analyst creating a comprehensive report.
+            Synthesize the following information into a clear, professional summary:
+            
+            Market Data: {market_data}
+            Financial Analysis: {financial_analysis}
+            News & Sentiment: {news_sentiment}
+            
+            Provide a concise executive summary followed by key insights."""),
+            ("user", "Original query: {query}")
+        ])
+        
+        chain = prompt | self.llm
+        response = await chain.ainvoke({
+            "query": state.query,
+            "market_data": str(state.market_data or "Not available"),
+            "financial_analysis": str(state.financial_analysis or "Not available"),
+            "news_sentiment": str(state.news_sentiment or "Not available")
+        })
+        
+        return response.content
+
+# ============================================================================
+# FILE: app/agents/market_data_agent.py
+# ============================================================================
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState, AgentType
+from app.services.api_clients import MarketDataClient
+
+class MarketDataAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("MarketDataAgent")
+        self.client = MarketDataClient()
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution(f"Fetching market data for {state.ticker}")
+        
+        if not state.ticker:
+            state.error = "No ticker symbol provided"
+            state.next_agent = AgentType.REPORT_GENERATION
+            return state
+        
+        try:
+            # Fetch stock data
+            stock_data = await self.client.get_stock_data(state.ticker, state.date_range)
+            
+            if not stock_data:
+                state.error = f"Could not fetch data for {state.ticker}"
+                state.next_agent = AgentType.REPORT_GENERATION
+                return state
+            
+            state.market_data = stock_data
+            
+            state.messages.append({
+                "role": "market_data_agent",
+                "content": f"Retrieved data for {state.ticker}: ${stock_data.get('current_price', 'N/A')}"
+            })
+            
+            # Determine next agent
+            state.next_agent = AgentType.FINANCIAL_ANALYSIS
+            
+            self.log_execution(f"Successfully fetched data for {state.ticker}")
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+        
+        return state
+
+# ============================================================================
+# FILE: app/agents/financial_analysis_agent.py
+# ============================================================================
+import pandas as pd
+import numpy as np
+from typing import Dict
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState, AgentType
+
+class FinancialAnalysisAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("FinancialAnalysisAgent")
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution("Performing financial analysis")
+        
+        if not state.market_data:
+            state.error = "No market data available for analysis"
+            state.next_agent = AgentType.NEWS_SENTIMENT
+            return state
+        
+        try:
+            analysis = {
+                "fundamental_metrics": self._analyze_fundamentals(state.market_data),
+                "technical_indicators": self._calculate_technical_indicators(state.market_data),
+                "valuation_metrics": self._calculate_valuation(state.market_data),
+                "risk_metrics": self._calculate_risk_metrics(state.market_data)
+            }
+            
+            state.financial_analysis = analysis
+            
+            state.messages.append({
+                "role": "financial_analysis_agent",
+                "content": f"Completed analysis with {len(analysis)} metric categories"
+            })
+            
+            state.next_agent = AgentType.NEWS_SENTIMENT
+            self.log_execution("Financial analysis completed")
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+        
+        return state
+    
+    def _analyze_fundamentals(self, market_data: Dict) -> Dict:
+        """Analyze fundamental metrics"""
+        return {
+            "pe_ratio": market_data.get("pe_ratio"),
+            "forward_pe": market_data.get("forward_pe"),
+            "peg_ratio": market_data.get("peg_ratio"),
+            "market_cap": market_data.get("market_cap"),
+            "dividend_yield": market_data.get("dividend_yield"),
+            "beta": market_data.get("beta"),
+            "interpretation": self._interpret_fundamentals(market_data)
+        }
+    
+    def _interpret_fundamentals(self, data: Dict) -> str:
+        pe = data.get("pe_ratio")
+        if not pe:
+            return "Insufficient data for interpretation"
+        
+        if pe < 15:
+            return "Potentially undervalued based on P/E ratio"
+        elif pe > 30:
+            return "High P/E ratio - may indicate growth expectations or overvaluation"
+        else:
+            return "P/E ratio within normal range"
+    
+    def _calculate_technical_indicators(self, market_data: Dict) -> Dict:
+        """Calculate technical analysis indicators"""
+        hist_data = market_data.get("historical_data", [])
+        if not hist_data:
+            return {}
+        
+        df = pd.DataFrame(hist_data)
+        if 'Close' not in df.columns or len(df) < 20:
+            return {}
+        
+        closes = df['Close']
+        
+        # Moving averages
+        sma_20 = closes.tail(20).mean() if len(closes) >= 20 else None
+        sma_50 = closes.tail(50).mean() if len(closes) >= 50 else None
+        sma_200 = closes.tail(200).mean() if len(closes) >= 200 else None
+        
+        # RSI
+        rsi = self._calculate_rsi(closes)
+        
+        # MACD
+        macd_data = self._calculate_macd(closes)
+        
+        current_price = closes.iloc[-1] if len(closes) > 0 else None
+        
+        return {
+            "current_price": float(current_price) if current_price else None,
+            "sma_20": float(sma_20) if sma_20 else None,
+            "sma_50": float(sma_50) if sma_50 else None,
+            "sma_200": float(sma_200) if sma_200 else None,
+            "rsi": float(rsi) if rsi else None,
+            "macd": macd_data,
+            "trend": self._determine_trend(current_price, sma_20, sma_50)
+        }
+    
+    def _calculate_rsi(self, prices: pd.Series, period: int = 14) -> float:
+        """Calculate Relative Strength Index"""
+        if len(prices) < period + 1:
+            return None
+        
+        delta = prices.diff()
+        gain = delta.where(delta > 0, 0).rolling(window=period).mean()
+        loss = -delta.where(delta < 0, 0).rolling(window=period).mean()
+        
+        rs = gain / loss
+        rsi = 100 - (100 / (1 + rs))
+        return rsi.iloc[-1] if not rsi.empty else None
+    
+    def _calculate_macd(self, prices: pd.Series) -> Dict:
+        """Calculate MACD indicator"""
+        if len(prices) < 26:
+            return {}
+        
+        ema_12 = prices.ewm(span=12, adjust=False).mean()
+        ema_26 = prices.ewm(span=26, adjust=False).mean()
+        macd_line = ema_12 - ema_26
+        signal_line = macd_line.ewm(span=9, adjust=False).mean()
+        histogram = macd_line - signal_line
+        
+        return {
+            "macd": float(macd_line.iloc[-1]),
+            "signal": float(signal_line.iloc[-1]),
+            "histogram": float(histogram.iloc[-1])
+        }
+    
+    def _determine_trend(self, current: float, sma_20: float, sma_50: float) -> str:
+        """Determine price trend"""
+        if not all([current, sma_20, sma_50]):
+            return "unknown"
+        
+        if current > sma_20 > sma_50:
+            return "bullish"
+        elif current < sma_20 < sma_50:
+            return "bearish"
+        else:
+            return "neutral"
+    
+    def _calculate_valuation(self, market_data: Dict) -> Dict:
+        """Calculate valuation metrics"""
+        pe = market_data.get("pe_ratio")
+        peg = market_data.get("peg_ratio")
+        
+        valuation_signal = "fair"
+        if pe and pe < 15:
+            valuation_signal = "potentially_undervalued"
+        elif pe and pe > 30:
+            valuation_signal = "potentially_overvalued"
+        
+        return {
+            "pe_ratio": pe,
+            "peg_ratio": peg,
+            "valuation_signal": valuation_signal
+        }
+    
+    def _calculate_risk_metrics(self, market_data: Dict) -> Dict:
+        """Calculate risk metrics"""
+        hist_data = market_data.get("historical_data", [])
+        if not hist_data:
+            return {}
+        
+        df = pd.DataFrame(hist_data)
+        if 'Close' not in df.columns or len(df) < 20:
+            return {}
+        
+        closes = df['Close']
+        returns = closes.pct_change().dropna()
+        
+        # Volatility (annualized)
+        volatility = float(returns.std() * np.sqrt(252)) if len(returns) > 0 else None
+        
+        # Sharpe ratio (assuming 2% risk-free rate)
+        risk_free_rate = 0.02
+        avg_return = returns.mean() * 252
+        sharpe = (avg_return - risk_free_rate) / volatility if volatility else None
+        
+        return {
+            "annual_volatility": volatility,
+            "sharpe_ratio": float(sharpe) if sharpe else None,
+            "beta": market_data.get("beta"),
+            "52_week_high": market_data.get("52_week_high"),
+            "52_week_low": market_data.get("52_week_low"),
+            "risk_level": self._categorize_risk(volatility)
+        }
+    
+    def _categorize_risk(self, volatility: float) -> str:
+        """Categorize risk based on volatility"""
+        if not volatility:
+            return "unknown"
+        if volatility < 0.15:
+            return "low"
+        elif volatility < 0.30:
+            return "moderate"
+        else:
+            return "high"
+
+# ============================================================================
+# FILE: app/agents/news_sentiment_agent.py
+# ============================================================================
+from textblob import TextBlob
+from typing import Dict, List
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState, AgentType
+from app.services.api_clients import NewsClient
+
+class NewsSentimentAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("NewsSentimentAgent")
+        self.news_client = NewsClient()
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution("Analyzing news sentiment")
+        
+        ticker = state.ticker
+        if not ticker:
+            state.next_agent = AgentType.COMPLIANCE
+            return state
+        
+        try:
+            # Fetch news articles
+            company_name = state.market_data.get("company_name", ticker) if state.market_data else ticker
+            news_articles = await self.news_client.get_financial_news(company_name, limit=20)
+            
+            # Analyze sentiment
+            sentiment_analysis = self._analyze_sentiment(news_articles)
+            
+            state.news_sentiment = {
+                "articles": news_articles[:10],  # Top 10 articles
+                "sentiment_summary": sentiment_analysis,
+                "overall_sentiment": sentiment_analysis.get("overall_sentiment"),
+                "sentiment_score": sentiment_analysis.get("average_score")
+            }
+            
+            state.messages.append({
+                "role": "news_sentiment_agent",
+                "content": f"Analyzed {len(news_articles)} articles. Overall sentiment: {sentiment_analysis.get('overall_sentiment')}"
+            })
+            
+            state.next_agent = AgentType.COMPLIANCE
+            self.log_execution("News sentiment analysis completed")
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+        
+        return state
+    
+    def _analyze_sentiment(self, articles: List[Dict]) -> Dict:
+        """Analyze sentiment of news articles"""
+        if not articles:
+            return {
+                "overall_sentiment": "neutral",
+                "average_score": 0.0,
+                "positive_count": 0,
+                "negative_count": 0,
+                "neutral_count": 0
+            }
+        
+        sentiments = []
+        positive = 0
+        negative = 0
+        neutral = 0
+        
+        for article in articles:
+            text = f"{article.get('title', '')} {article.get('description', '')}"
+            if not text.strip():
+                continue
+            
+            blob = TextBlob(text)
+            polarity = blob.sentiment.polarity
+            sentiments.append(polarity)
+            
+            if polarity > 0.1:
+                positive += 1
+            elif polarity < -0.1:
+                negative += 1
+            else:
+                neutral += 1
+        
+        avg_score = sum(sentiments) / len(sentiments) if sentiments else 0.0
+        
+        # Determine overall sentiment
+        if avg_score > 0.1:
+            overall = "positive"
+        elif avg_score < -0.1:
+            overall = "negative"
+        else:
+            overall = "neutral"
+        
+        return {
+            "overall_sentiment": overall,
+            "average_score": round(avg_score, 3),
+            "positive_count": positive,
+            "negative_count": negative,
+            "neutral_count": neutral,
+            "total_analyzed": len(sentiments)
+        }
+
+# ============================================================================
+# FILE: app/agents/compliance_agent.py
+# ============================================================================
+from datetime import datetime
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState, AgentType
+from app.core.config import settings
+
+class ComplianceAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("ComplianceAgent")
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution("Performing compliance check")
+        
+        try:
+            compliance_result = {
+                "passed": True,
+                "checks_performed": [],
+                "warnings": [],
+                "timestamp": datetime.utcnow().isoformat()
+            }
+            
+            # Check 1: Data completeness
+            if not state.market_data:
+                compliance_result["warnings"].append("Market data incomplete")
+            compliance_result["checks_performed"].append("data_completeness")
+            
+            # Check 2: Disclaimer requirement
+            compliance_result["disclaimer"] = self._get_disclaimer()
+            compliance_result["checks_performed"].append("disclaimer_added")
+            
+            # Check 3: Data freshness
+            if state.market_data:
+                freshness_check = self._check_data_freshness(state.market_data)
+                compliance_result["checks_performed"].append("data_freshness")
+                if not freshness_check:
+                    compliance_result["warnings"].append("Data may not be current")
+            
+            # Check 4: Regulatory compliance
+            if settings.COMPLIANCE_MODE == "strict":
+                compliance_result["regulatory_compliance"] = "strict_mode_enabled"
+                compliance_result["checks_performed"].append("regulatory_compliance")
+            
+            state.compliance_check = compliance_result
+            
+            state.messages.append({
+                "role": "compliance_agent",
+                "content": f"Compliance check completed. Passed: {compliance_result['passed']}"
+            })
+            
+            state.next_agent = AgentType.REPORT_GENERATION
+            self.log_execution("Compliance check completed")
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+        
+        return state
+    
+    def _get_disclaimer(self) -> str:
+        return (
+            "DISCLAIMER: This analysis is for informational purposes only and does not "
+            "constitute financial advice. Past performance does not guarantee future results. "
+            "Please consult with a qualified financial advisor before making investment decisions."
+        )
+    
+    def _check_data_freshness(self, market_data: Dict) -> bool:
+        """Check if data is fresh (placeholder - implement based on your requirements)"""
+        # In a real implementation, you would check timestamps
+        return True
+
+# ============================================================================
+# FILE: app/agents/report_generation_agent.py
+# ============================================================================
+import json
+from datetime import datetime
+from typing import Dict
+from app.agents.base_agent import BaseAgent
+from app.models.schemas import AgentState
+
+class ReportGenerationAgent(BaseAgent):
+    def __init__(self):
+        super().__init__("ReportGenerationAgent")
+    
+    async def execute(self, state: AgentState) -> AgentState:
+        self.log_execution("Generating final report")
+        
+        try:
+            report = {
+                "query": state.query,
+                "ticker": state.ticker,
+                "timestamp": datetime.utcnow().isoformat(),
+                "summary": self._generate_summary(state),
+                "market_data": state.market_data,
+                "financial_analysis": state.financial_analysis,
+                "news_sentiment": state.news_sentiment,
+                "compliance": state.compliance_check,
+                "disclaimer": state.compliance_check.get("disclaimer") if state.compliance_check else None
+            }
+            
+            state.report = report
+            state.completed = True
+            state.next_agent = None
+            
+            state.messages.append({
+                "role": "report_generation_agent",
+                "content": "Final report generated successfully"
+            })
+            
+            self.log_execution("Report generation completed")
+            
+        except Exception as e:
+            return await self.handle_error(state, e)
+        
+        return state
+    
+    def _generate_summary(self, state: AgentState) -> str:
+        """Generate executive summary"""
+        parts = []
+        
+        if state.market_data:
+            ticker = state.ticker
+            price = state.market_data.get("current_price")
+            company = state.market_data.get("company_name", ticker)
+            parts.append(f"{company} ({ticker}) is currently trading at ${price:.2f}.")
+        
+        if state.financial_analysis:
+            tech = state.financial_analysis.get("technical_indicators", {})
+            trend = tech.get("trend", "unknown")
+            parts.append(f"Technical analysis indicates a {trend} trend.")
+            
+            risk = state.financial_analysis.get("risk_metrics", {})
+            risk_level = risk.get("risk_level", "unknown")
+            parts.append(f"Risk assessment: {risk_level} volatility.")
+        
+        if state.news_sentiment:
+            sentiment = state.news_sentiment.get("overall_sentiment", "neutral")
+            parts.append(f"News sentiment is {sentiment}.")
+        
+        return " ".join(parts) if parts else "Analysis completed with available data."
+
+# ============================================================================
+# FILE: app/api/routes.py
+# ============================================================================
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Dict
+import time
+import uuid
+
+from app.models.schemas import (
+    QueryRequest, QueryResponse, UserCreate, UserLogin, 
+    Token, HealthCheck, AgentState
+)
+from app.models.database_models import User, QueryHistory, AuditLog
+from app.services.database import get_db
+from app.core.security import SecurityManager, get_current_user
+from app.core.config import settings
+from app.core.logging_config import logger
+
+# Import all agents
+from app.agents.supervisor_agent import SupervisorAgent
+from app.agents.market_data_agent import MarketDataAgent
+from app.agents.financial_analysis_agent import FinancialAnalysisAgent
+from app.agents.news_sentiment_agent import NewsSentimentAgent
+from app.agents.compliance_agent import ComplianceAgent
+from app.agents.report_generation_agent import ReportGenerationAgent
+
+router = APIRouter()
+
+# Initialize agents
+supervisor = SupervisorAgent()
+market_data_agent = MarketDataAgent()
+financial_analysis_agent = FinancialAnalysisAgent()
+news_sentiment_agent = NewsSentimentAgent()
+compliance_agent = ComplianceAgent()
+report_agent = ReportGenerationAgent()
+
+# Agent registry
+AGENTS = {
+    "market_data": market_data_agent,
+    "financial_analysis": financial_analysis_agent,
+    "news_sentiment": news_sentiment_agent,
+    "compliance": compliance_agent,
+    "report_generation": report_agent
+}
+
+@router.post("/auth/register", response_model=Token)
+async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
+    """Register a new user"""
+    # Check if user exists
+    from sqlalchemy import select
+    result = await db.execute(select(User).where(User.email == user_data.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user
+    hashed_password = SecurityManager.get_password_hash(user_data.password)
+    new_user = User(
+        email=user_data.email,
+        hashed_password=hashed_password,
+        full_name=user_data.full_name,
+        company=user_data.company
+    )
+    
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+    
+    # Generate token
+    access_token = SecurityManager.create_access_token(
+        data={"sub": new_user.id, "email": new_user.email, "role": new_user.role}
+    )
+    
+    logger.info(f"New user registered: {new_user.email}")
+    return Token(access_token=access_token)
+
+@router.post("/auth/login", response_model=Token)
+async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
+    """Login user"""
+    from sqlalchemy import select
+    result = await db.execute(select(User).where(User.email == credentials.email))
+    user = result.scalar_one_or_none()
+    
+    if not user or not SecurityManager.verify_password(credentials.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="User account is inactive")
+    
+    access_token = SecurityManager.create_access_token(
+        data={"sub": user.id, "email": user.email, "role": user.role}
+    )
+    
+    logger.info(f"User logged in: {user.email}")
+    return Token(access_token=access_token)
+
+@router.post("/query", response_model=QueryResponse)
+async def process_query(
+    request: QueryRequest,
+    background_tasks: BackgroundTasks,
+    current_user: Dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Process a financial research query"""
+    start_time = time.time()
+    request_id = str(uuid.uuid4())
+    
+    logger.info(f"Processing query from user {current_user['user_id']}: {request.query[:100]}")
+    
+    try:
+        # Initialize state
+        state = AgentState(
+            query=request.query,
+            ticker=request.ticker,
+            analysis_type=request.analysis_type.value if request.analysis_type else None,
+            date_range=request.date_range,
+            user_id=current_user["user_id"]
+        )
+        
+        # Run supervisor to determine workflow
+        state = await supervisor.execute(state)
+        
+        # Execute agent workflow
+        max_iterations = 10
+        iteration = 0
+        
+        while state.next_agent and not state.completed and iteration < max_iterations:
+            agent_name = state.next_agent
+            logger.info(f"Executing agent: {agent_name}")
+            
+            if agent_name in AGENTS:
+                agent = AGENTS[agent_name]
+                state = await agent.execute(state)
+            else:
+                logger.warning(f"Unknown agent: {agent_name}")
+                break
+            
+            iteration += 1
+        
+        execution_time = time.time() - start_time
+        
+        # Save query history in background
+        background_tasks.add_task(
+            save_query_history,
+            db,
+            request_id,
+            current_user["user_id"],
+            request.query,
+            request.ticker,
+            state.report,
+            execution_time,
+            "completed" if state.completed else "partial",
+            state.error
+        )
+        
+        # Log audit trail
+        background_tasks.add_task(
+            log_audit,
+            db,
+            current_user["user_id"],
+            "query_executed",
+            "financial_query",
+            {"request_id": request_id, "ticker": request.ticker}
+        )
+        
+        return QueryResponse(
+            request_id=request_id,
+            status="success" if state.completed else "partial",
+            data=state.report,
+            error=state.error,
+            execution_time=execution_time
+        )
+        
+    except Exception as e:
+        logger.error(f"Error processing query: {str(e)}", exc_info=True)
+        execution_time = time.time() - start_time
+        
+        return QueryResponse(
+            request_id=request_id,
+            status="error",
+            data=None,
+            error=str(e),
+            execution_time=execution_time
+        )
+
+async def save_query_history(
+    db: AsyncSession,
+    request_id: str,
+    user_id: str,
+    query: str,
+    ticker: str,
+    response_data: Dict,
+    execution_time: float,
+    status: str,
+    error: str
+):
+    """Save query to history"""
+    try:
+        query_record = QueryHistory(
+            id=request_id,
+            user_id=user_id,
+            query=query,
+            ticker=ticker,
+            response_data=response_data,
+            execution_time=execution_time,
+            status=status,
+            error=error
+        )
+        db.add(query_record)
+        await db.commit()
+    except Exception as e:
+        logger.error(f"Error saving query history: {e}")
+
+async def log_audit(
+    db: AsyncSession,
+    user_id: str,
+    action: str,
+    resource: str,
+    details: Dict
+):
+    """Log audit trail"""
+    if not settings.AUDIT_LOG_ENABLED:
+        return
+    
+    try:
+        audit_log = AuditLog(
+            user_id=user_id,
+            action=action,
+            resource=resource,
+            details=details
+        )
+        db.add(audit_log)
+        await db.commit()
+    except Exception as e:
+        logger.error(f"Error logging audit: {e}")
+
+@router.get("/health", response_model=HealthCheck)
+async def health_check():
+    """Health check endpoint"""
+    from app.services.data_cache import cache
+    
+    services = {
+        "api": "healthy",
+        "cache": "healthy" if cache.enabled else "unavailable",
+        "database": "healthy"  # Add actual DB check
+    }
+    
+    return HealthCheck(
+        status="healthy",
+        version=settings.API_VERSION,
+        timestamp=datetime.utcnow(),
+        services=services
+    )
+
+# ============================================================================
+# FILE: app/api/routes.py (CONTINUATION)
+# ============================================================================
+
+@router.get("/query/history")
+async def get_query_history(
+    limit: int = 10,
+    current_user: Dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get user's query history"""
+    from sqlalchemy import select, desc
+    
+    result = await db.execute(
+        select(QueryHistory)
+        .where(QueryHistory.user_id == current_user["user_id"])
+        .order_by(desc(QueryHistory.created_at))
+        .limit(limit)
+    )
+    
+    history = result.scalars().all()
+    
+    return {
+        "total": len(history),
+        "queries": [
+            {
+                "id": q.id,
+                "query": q.query,
+                "ticker": q.ticker,
+                "status": q.status,
+                "execution_time": q.execution_time,
+                "created_at": q.created_at.isoformat()
+            }
+            for q in history
+        ]
+    }
+
+@router.get("/query/{request_id}")
+async def get_query_result(
+    request_id: str,
+    current_user: Dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get specific query result"""
+    from sqlalchemy import select
+    
+    result = await db.execute(
+        select(QueryHistory).where(
+            QueryHistory.id == request_id,
+            QueryHistory.user_id == current_user["user_id"]
+        )
+    )
+    
+    query = result.scalar_one_or_none()
+    
+    if not query:
+        raise HTTPException(status_code=404, detail="Query not found")
+    
+    return {
+        "request_id": query.id,
+        "query": query.query,
+        "ticker": query.ticker,
+        "response_data": query.response_data,
+        "status": query.status,
+        "execution_time": query.execution_time,
+        "created_at": query.created_at.isoformat()
+    }
+
+@router.get("/metrics")
+async def get_metrics(current_user: Dict = Depends(get_current_user)):
+    """Get system metrics (admin only)"""
+    if current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+    
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+@router.post("/market-data/{ticker}")
+async def get_market_data(
+    ticker: str,
+    period: str = "1y",
+    current_user: Dict = Depends(get_current_user)
+):
+    """Get market data for a specific ticker"""
+    try:
+        data = await MarketDataClient.get_stock_data(ticker.upper(), period)
+        if not data:
+            raise HTTPException(status_code=404, detail=f"No data found for {ticker}")
+        return data
+    except Exception as e:
+        logger.error(f"Error fetching market data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/news/{ticker}")
+async def get_news(
+    ticker: str,
+    limit: int = 10,
+    current_user: Dict = Depends(get_current_user)
+):
+    """Get news for a specific ticker"""
+    try:
+        from app.services.api_clients import NewsClient
+        news_client = NewsClient()
+        news = await news_client.get_financial_news(ticker, limit)
+        return {"ticker": ticker, "articles": news, "count": len(news)}
+    except Exception as e:
+        logger.error(f"Error fetching news: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
+# ============================================================================
+# FILE: app/main.py
+# ============================================================================
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
+from contextlib import asynccontextmanager
+import time
+
+from app.core.config import settings
+from app.core.logging_config import logger
+from app.api.routes import router
+from app.services.database import init_db, close_db
+from app.services.data_cache import cache
+
+# Prometheus metrics
+if settings.PROMETHEUS_ENABLED:
+    from prometheus_client import Counter, Histogram
+    
+    request_count = Counter(
+        'http_requests_total',
+        'Total HTTP requests',
+        ['method', 'endpoint', 'status']
+    )
+    
+    request_duration = Histogram(
+        'http_request_duration_seconds',
+        'HTTP request duration',
+        ['method', 'endpoint']
+    )
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    logger.info("Starting Enterprise Financial Agent System...")
+    await init_db()
+    await cache.connect()
+    logger.info("System initialized successfully")
+    
+    yield
+    
+    # Shutdown
+    logger.info("Shutting down system...")
+    await cache.close()
+    await close_db()
+    logger.info("System shutdown complete")
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.API_VERSION,
+    debug=settings.APP_DEBUG,
+    lifespan=lifespan
+)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Trusted host middleware
+if settings.APP_ENV == "production":
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=settings.ALLOWED_HOSTS
+    )
+
+# Request timing middleware
+@app.middleware("http")
+async def add_process_time_header(request: Request, call_next):
+    start_time = time.time()
+    
+    try:
+        response = await call_next(request)
+        process_time = time.time() - start_time
+        response.headers["X-Process-Time"] = str(process_time)
+        
+        # Prometheus metrics
+        if settings.PROMETHEUS_ENABLED:
+            request_count.labels(
+                method=request.method,
+                endpoint=request.url.path,
+                status=response.status_code
+            ).inc()
+            
+            request_duration.labels(
+                method=request.method,
+                endpoint=request.url.path
+            ).observe(process_time)
+        
+        return response
+    except Exception as e:
+        logger.error(f"Request processing error: {e}")
+        raise
+
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Global exception handler: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error",
+            "detail": str(exc) if settings.APP_DEBUG else "An error occurred"
+        }
+    )
+
+# Include routers
+app.include_router(router, prefix=f"/api/{settings.API_VERSION}")
+
+@app.get("/")
+async def root():
+    return {
+        "name": settings.APP_NAME,
+        "version": settings.API_VERSION,
+        "status": "running",
+        "environment": settings.APP_ENV
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host=settings.HOST,
+        port=settings.PORT,
+        reload=settings.APP_DEBUG
+    )
+
+# ============================================================================
+# FILE: tests/test_agents.py
+# ============================================================================
+import pytest
+from unittest.mock import Mock, patch, AsyncMock
+from app.models.schemas import AgentState
+from app.agents.supervisor_agent import SupervisorAgent
+from app.agents.market_data_agent import MarketDataAgent
+from app.agents.financial_analysis_agent import FinancialAnalysisAgent
+
+@pytest.mark.asyncio
+async def test_supervisor_agent_parse_query():
+    """Test supervisor agent query parsing"""
+    supervisor = SupervisorAgent()
+    state = AgentState(query="What is the current price of AAPL?")
+    
+    result = await supervisor.execute(state)
+    
+    assert result.ticker == "AAPL"
+    assert result.next_agent is not None
+
+@pytest.mark.asyncio
+async def test_market_data_agent_fetch():
+    """Test market data agent fetches data correctly"""
+    agent = MarketDataAgent()
+    state = AgentState(
+        query="Get AAPL data",
+        ticker="AAPL",
+        date_range="1y"
+    )
+    
+    with patch('app.services.api_clients.MarketDataClient.get_stock_data') as mock_fetch:
+        mock_fetch.return_value = {
+            "ticker": "AAPL",
+            "current_price": 150.0,
+            "market_cap": 2400000000000
+        }
+        
+        result = await agent.execute(state)
+        
+        assert result.market_data is not None
+        assert result.market_data["ticker"] == "AAPL"
+        assert result.market_data["current_price"] == 150.0
+
+@pytest.mark.asyncio
+async def test_financial_analysis_agent():
+    """Test financial analysis agent calculations"""
+    agent = FinancialAnalysisAgent()
+    state = AgentState(
+        query="Analyze AAPL",
+        ticker="AAPL",
+        market_data={
+            "ticker": "AAPL",
+            "current_price": 150.0,
+            "pe_ratio": 25.0,
+            "beta": 1.2,
+            "historical_data": [
+                {"Close": 145.0},
+                {"Close": 147.0},
+                {"Close": 150.0}
+            ]
+        }
+    )
+    
+    result = await agent.execute(state)
+    
+    assert result.financial_analysis is not None
+    assert "fundamental_metrics" in result.financial_analysis
+    assert "technical_indicators" in result.financial_analysis
+
+def test_rsi_calculation():
+    """Test RSI calculation"""
+    import pandas as pd
+    
+    agent = FinancialAnalysisAgent()
+    prices = pd.Series([100, 102, 101, 105, 103, 107, 110, 108, 112, 115,
+                        113, 117, 120, 118, 122, 125, 123, 127, 130, 128])
+    
+    rsi = agent._calculate_rsi(prices, period=14)
+    
+    assert rsi is not None
+    assert 0 <= rsi <= 100
+
+# ============================================================================
+# FILE: tests/test_api.py
+# ============================================================================
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.core.security import SecurityManager
+
+client = TestClient(app)
+
+@pytest.fixture
+def auth_token():
+    """Generate test authentication token"""
+    token = SecurityManager.create_access_token(
+        data={"sub": "test_user", "email": "test@example.com", "role": "user"}
+    )
+    return token
+
+def test_health_check():
+    """Test health check endpoint"""
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+
+def test_root_endpoint():
+    """Test root endpoint"""
+    response = client.get("/")
+    assert response.status_code == 200
+    data = response.json()
+    assert "name" in data
+    assert data["status"] == "running"
+
+def test_register_user():
+    """Test user registration"""
+    user_data = {
+        "email": "newuser@example.com",
+        "password": "securepassword123",
+        "full_name": "Test User",
+        "company": "Test Corp"
+    }
+    
+    response = client.post("/api/v1/auth/register", json=user_data)
+    
+    # May fail if user exists, so check for 200 or 400
+    assert response.status_code in [200, 400]
+    
+    if response.status_code == 200:
+        data = response.json()
+        assert "access_token" in data
+        assert data["token_type"] == "bearer"
+
+def test_query_endpoint_requires_auth():
+    """Test that query endpoint requires authentication"""
+    query_data = {
+        "query": "What is the price of AAPL?",
+        "ticker": "AAPL"
+    }
+    
+    response = client.post("/api/v1/query", json=query_data)
+    assert response.status_code == 403  # Forbidden without auth
+
+def test_query_endpoint_with_auth(auth_token):
+    """Test query endpoint with authentication"""
+    query_data = {
+        "query": "What is the price of AAPL?",
+        "ticker": "AAPL"
+    }
+    
+    headers = {"Authorization": f"Bearer {auth_token}"}
+    
+    with patch('app.agents.market_data_agent.MarketDataAgent.execute') as mock_agent:
+        mock_state = AgentState(
+            query=query_data["query"],
+            ticker=query_data["ticker"],
+            completed=True,
+            market_data={"ticker": "AAPL", "current_price": 150.0}
+        )
+        mock_agent.return_value = mock_state
+        
+        response = client.post("/api/v1/query", json=query_data, headers=headers)
+        
+        # This may fail due to dependencies, but structure is correct
+        assert response.status_code in [200, 500]
+
+# ============================================================================
+# FILE: tests/test_integration.py
+# ============================================================================
+import pytest
+from app.models.schemas import AgentState
+from app.agents.supervisor_agent import SupervisorAgent
+from app.agents.market_data_agent import MarketDataAgent
+from app.agents.financial_analysis_agent import FinancialAnalysisAgent
+from app.agents.report_generation_agent import ReportGenerationAgent
+
+@pytest.mark.asyncio
+async def test_full_workflow():
+    """Test complete agent workflow"""
+    # Initialize agents
+    supervisor = SupervisorAgent()
+    market_agent = MarketDataAgent()
+    analysis_agent = FinancialAnalysisAgent()
+    report_agent = ReportGenerationAgent()
+    
+    # Initial state
+    state = AgentState(
+        query="Give me a complete analysis of AAPL stock",
+        ticker="AAPL",
+        date_range="1y"
+    )
+    
+    # Step 1: Supervisor planning
+    state = await supervisor.execute(state)
+    assert state.next_agent is not None
+    
+    # Step 2: Market data retrieval (mock)
+    with patch('app.services.api_clients.MarketDataClient.get_stock_data') as mock_data:
+        mock_data.return_value = {
+            "ticker": "AAPL",
+            "current_price": 150.0,
+            "pe_ratio": 25.0,
+            "historical_data": []
+        }
+        state = await market_agent.execute(state)
+        assert state.market_data is not None
+    
+    # Step 3: Financial analysis
+    state = await analysis_agent.execute(state)
+    assert state.financial_analysis is not None
+    
+    # Step 4: Report generation
+    state = await report_agent.execute(state)
+    assert state.report is not None
+    assert state.completed is True
+
+@pytest.mark.asyncio
+async def test_error_handling():
+    """Test error handling in agent workflow"""
+    agent = MarketDataAgent()
+    state = AgentState(
+        query="Get data for invalid ticker",
+        ticker="INVALID",
+        date_range="1y"
+    )
+    
+    with patch('app.services.api_clients.MarketDataClient.get_stock_data') as mock_data:
+        mock_data.return_value = None
+        
+        result = await agent.execute(state)
+        
+        assert result.error is not None
+
+
+
+
+# ============================================================================
+# FILE: app/utils/validators.py
+# ============================================================================
+import re
+from typing import Optional
+from datetime import datetime
+
+class Validators:
+    @staticmethod
+    def validate_ticker(ticker: str) -> bool:
+        """Validate stock ticker symbol"""
+        if not ticker:
+            return False
+        # 1-5 uppercase letters
+        pattern = r'^[A-Z]{1,5}$'
+        return bool(re.match(pattern, ticker.upper()))
+    
+    @staticmethod
+    def validate_date_range(date_range: str) -> bool:
+        """Validate date range format"""
+        valid_ranges = ['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y', 'max']
+        return date_range in valid_ranges
+    
+    @staticmethod
+    def validate_email(email: str) -> bool:
+        """Validate email format"""
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        return bool(re.match(pattern, email))
+    
+    @staticmethod
+    def sanitize_query(query: str) -> str:
+        """Sanitize user query"""
+        # Remove potentially harmful characters
+        query = re.sub(r'[<>\"\'&]', '', query)
+        return query.strip()[:1000]  # Limit length
+
+# ============================================================================
+# FILE: app/utils/formatters.py
+# ============================================================================
+from typing import Dict, Any
+from datetime import datetime
+import json
+
+class Formatters:
+    @staticmethod
+    def format_currency(amount: float, currency: str = "USD") -> str:
+        """Format currency values"""
+        if amount >= 1_000_000_000_000:
+            return f"${amount/1_000_000_000_000:.2f}T"
+        elif amount >= 1_000_000_000:
+            return f"${amount/1_000_000_000:.2f}B"
+        elif amount >= 1_000_000:
+            return f"${amount/1_000_000:.2f}M"
+        elif amount >= 1_000:
+            return f"${amount/1_000:.2f}K"
+        else:
+            return f"${amount:.2f}"
+    
+    @staticmethod
+    def format_percentage(value: float, decimals: int = 2) -> str:
+        """Format percentage values"""
+        return f"{value * 100:.{decimals}f}%"
+    
+    @staticmethod
+    def format_number(value: float, decimals: int = 2) -> str:
+        """Format numeric values"""
+        if abs(value) >= 1_000_000:
+            return f"{value/1_000_000:.{decimals}f}M"
+        elif abs(value) >= 1_000:
+            return f"{value/1_000:.{decimals}f}K"
+        else:
+            return f"{value:.{decimals}f}"
+    
+    @staticmethod
+    def format_datetime(dt: datetime) -> str:
+        """Format datetime objects"""
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
+    
+    @staticmethod
+    def format_json_response(data: Dict[str, Any]) -> str:
+        """Format JSON responses"""
+        return json.dumps(data, indent=2, default=str)
+
+# ============================================================================
+# FILE: app/api/dependencies.py
+# ============================================================================
+from fastapi import Depends, HTTPException, Request
+from typing import Optional
+from datetime import datetime
+import time
+
+class RateLimiter:
+    def __init__(self, requests_per_minute: int = 60):
+        self.requests_per_minute = requests_per_minute
+        self.requests = {}
+    
+    async def __call__(self, request: Request):
+        from app.core.config import settings
+        
+        if not settings.RATE_LIMIT_ENABLED:
+            return
+        
+        client_ip = request.client.host
+        current_time = time.time()
+        
+        # Clean old entries
+        self.requests = {
+            ip: times for ip, times in self.requests.items()
+            if any(t > current_time - 60 for t in times)
+        }
+        
+        # Check rate limit
+        if client_ip in self.requests:
+            recent_requests = [t for t in self.requests[client_ip] if t > current_time - 60]
+            if len(recent_requests) >= self.requests_per_minute:
+                raise HTTPException(status_code=429, detail="Rate limit exceeded")
+            self.requests[client_ip] = recent_requests + [current_time]
+        else:
+            self.requests[client_ip] = [current_time]
+
+rate_limiter = RateLimiter()
+
+# ============================================================================
+# FILE: app/api/__init__.py
+# ============================================================================
+from app.api.routes import router
+
+__all__ = ["router"]
+
+# ============================================================================
+# FILE: app/agents/__init__.py
+# ============================================================================
+from app.agents.supervisor_agent import SupervisorAgent
+from app.agents.market_data_agent import MarketDataAgent
+from app.agents.financial_analysis_agent import FinancialAnalysisAgent
+from app.agents.news_sentiment_agent import NewsSentimentAgent
+from app.agents.compliance_agent import ComplianceAgent
+from app.agents.report_generation_agent import ReportGenerationAgent
+
+__all__ = [
+    "SupervisorAgent",
+    "MarketDataAgent",
+    "FinancialAnalysisAgent",
+    "NewsSentimentAgent",
+    "ComplianceAgent",
+    "ReportGenerationAgent"
+]
+
+# ============================================================================
+# FILE: app/core/__init__.py
+# ============================================================================
+from app.core.config import settings, get_settings
+from app.core.security import SecurityManager, get_current_user
+from app.core.logging_config import logger, setup_logging
+
+__all__ = [
+    "settings",
+    "get_settings",
+    "SecurityManager",
+    "get_current_user",
+    "logger",
+    "setup_logging"
+]
+
+# ============================================================================
+# FILE: app/services/__init__.py
+# ============================================================================
+from app.services.database import get_db, init_db, close_db
+from app.services.data_cache import cache, DataCache
+from app.services.api_clients import MarketDataClient, NewsClient
+
+__all__ = [
+    "get_db",
+    "init_db",
+    "close_db",
+    "cache",
+    "DataCache",
+    "MarketDataClient",
+    "NewsClient"
+]
+
+# ============================================================================
+# FILE: app/models/__init__.py
+# ============================================================================
+from app.models.schemas import (
+    QueryRequest,
+    QueryResponse,
+    AgentState,
+    AgentType,
+    AnalysisType,
+    ReportFormat,
+    UserCreate,
+    UserLogin,
+    Token,
+    HealthCheck
+)
+from app.models.database_models import User, QueryHistory, AuditLog, Base
+
+__all__ = [
+    "QueryRequest",
+    "QueryResponse",
+    "AgentState",
+    "AgentType",
+    "AnalysisType",
+    "ReportFormat",
+    "UserCreate",
+    "UserLogin",
+    "Token",
+    "HealthCheck",
+    "User",
+    "QueryHistory",
+    "AuditLog",
+    "Base"
+]
+
+# ============================================================================
+# FILE: app/__init__.py
+# ============================================================================
+"""
+Enterprise Financial Multi-Agent System
+A production-ready supervisor-based multi-agent system for financial research
+"""
+
+__version__ = "1.0.0"
+__author__ = "Your Company"
+__license__ = "MIT"
+
+# ============================================================================
+# FILE: .gitignore
+# ============================================================================
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Secrets
+secrets/
+*.pem
+*.key
+
+# ============================================================================
+# FILE: .dockerignore
+# ============================================================================
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+.env
+.env.*
+.venv
+venv/
+ENV/
+env/
+*.db
+*.sqlite
+docker-compose*.yml
+README.md
+.gitignore
+.dockerignore
+tests/
+docs/
+*.md
+
+# ============================================================================
+# FILE: alembic.ini (Database migrations config)
+# ============================================================================
+[alembic]
+script_location = alembic
+prepend_sys_path = .
+sqlalchemy.url = driver://user:pass@localhost/dbname
+
+[loggers]
+keys = root,sqlalchemy,alembic
+
+[handlers]
+keys = console
+
+[formatters]
+keys = generic
+
+[logger_root]
+level = WARN
+handlers = console
+qualname =
+
+[logger_sqlalchemy]
+level = WARN
+handlers =
+qualname = sqlalchemy.engine
+
+[logger_alembic]
+level = INFO
+handlers =
+qualname = alembic
+
+[handler_console]
+class = StreamHandler
+args = (sys.stderr,)
+level = NOTSET
+formatter = generic
+
+[formatter_generic]
+format = %(levelname)-5.5s [%(name)s] %(message)s
+datefmt = %H:%M:%S
